@@ -10,13 +10,15 @@ answered.
 
 ## Summary
 
-A panel inside the Claude desktop app that shows the real Claude files on your
-computer: the global `~/.claude` folder and the `.claude/` folder of every
+A panel inside the Claude desktop app that shows the real Claude files on
+whichever computer you open it on: the global `~/.claude` folder and the `.claude/` folder of every
 project. Each item has a plain-English explanation and a link to its official
 docs page. The panel updates by itself, shows which file each setting comes
 from, flags anything that differs from the docs, and lets you edit files safely.
 
-It installs by double-clicking one file. Nothing is uploaded or hosted.
+One download works on every computer. Install the same file on as many computers
+as you like, and each one finds and shows its own files with nothing to
+configure. Your files are never uploaded.
 
 ## Objective
 
@@ -36,15 +38,18 @@ explains every file but cannot see the computer.
 | d) Connected to the filesystem | Read and edit the real files. |
 | f) Resolved settings with their source | Show each setting's final value, the file it came from, and any file it overrode. |
 | g) List both folders and open any file | Browse global and project folders and open a file to read or edit it. |
+| Install on any computer | One file, from one download link, installs on every computer the user has. Nothing about any computer is built into it. |
 | Flag differences from the docs | Show a flag with the reason, the docs link and the suggested fix. |
 
 The request has no item e).
 
 ## Assumptions
 
-1. It runs on macOS or Windows with Claude Desktop installed. Desktop extensions
-   [support those two](https://claude.com/docs/connectors/building/mcpb#platform-support).
-2. It is for one person on one computer. It is not published or shared.
+1. Each computer has Claude Desktop installed and signed in. The Claude Code
+   command line is optional.
+2. The user has several computers and may add or replace them at any time. Mac and
+   Windows are both required. Linux is a target, subject to the
+   [install test](#installing-on-any-computer).
 3. It covers Claude Code files plus Claude Desktop's own MCP settings file.
    Skills, plugins and connectors that Desktop syncs from the claude.ai account
    [do not come from `~/.claude`](https://code.claude.com/docs/en/desktop), so
@@ -52,6 +57,10 @@ The request has no item e).
 4. Claude Duet has no local configuration folder that the docs describe. The
    explorer does not cover it.
 5. The first version never deletes files.
+6. Each installation shows the computer it runs on. Viewing one computer from
+   another, or copying settings between computers, is not part of this version.
+7. On Windows, a Linux environment (WSL) has its own separate `~/.claude`. The
+   first version does not read it and says so when WSL is present.
 
 ## Build Decision
 
@@ -64,7 +73,7 @@ a desktop extension (`.mcpb` file).
 | --- | --- | --- |
 | Local server + MCP App in a `.mcpb` | **Chosen** | Runs on the user's machine and [can reach local files](https://claude.com/docs/connectors/building/mcpb), works offline, installs with one click, and Node.js is included with Claude Desktop. |
 | Remote server + MCP App | Rejected | Claude connects from Anthropic's infrastructure, so it [cannot reach the computer](https://claude.com/docs/connectors/building/testing#test-a-local-server) without a public tunnel to private files. |
-| Claude Code plugin with a local server | Rejected | Claude Code [calls the tool as text and does not render the panel](https://claude.com/docs/connectors/building/mcp-apps/quickstart#see-the-ui-render-in-claude). |
+| Plugin with a local server | Not chosen | It would follow the claude.ai account to each computer, but [chat ignores a plugin's local server](https://claude.com/docs/plugins/build#check-what-each-app-loads), and Claude Code [does not render the panel](https://claude.com/docs/connectors/building/mcp-apps/quickstart#see-the-ui-render-in-claude). |
 | Claude Code mod (pane) | Not chosen | [Mods](https://code.claude.com/docs/en/plugins/mods/overview) can draw panes, but only inside a Claude Code session and with unrestricted access to the machine. |
 
 ### Limits that shape the design
@@ -77,9 +86,36 @@ a desktop extension (`.mcpb` file).
 | The [side panel is not available in every organization](https://claude.com/docs/connectors/building/mcp-apps/display-modes#check-whether-your-organization-has-the-side-panel). | Support inline and full screen. Provide an Expand button. |
 | Results over about [150,000 characters](https://claude.com/docs/connectors/building/index#design-within-the-size-and-timeout-limits) do not reach the panel. | Load folders one at a time and large files in parts. |
 | Claude can [unload and restart a panel](https://claude.com/docs/connectors/building/mcp-apps/app-tools#views-that-claude-can-reach). | Keep unsaved drafts and backups on the server side. |
+| [Each user installs separately on their own system](https://claude.com/docs/connectors/building/mcpb#understand-how-users-install-your-mcpb). | One portable file and one download link. Installing on another computer repeats the same steps. |
+| The docs describe automatic updates only for extensions installed from the directory, not for a file installed by hand. | Show the installed version in the panel. Updating means downloading and installing the newer file. |
 | Desktop [can run several copies of a server](https://code.claude.com/docs/en/desktop#shared-configuration). | Check the file is unchanged immediately before every save. No fixed port or lock file. |
 
 ## Behavior
+
+### Installing on any computer
+
+1. Open the download page and get `claude-config-explorer.mcpb`. The link always
+   points to the newest version.
+2. Double-click the file, or drag it onto the
+   [Extensions page](https://claude.com/docs/connectors/custom/add-unlisted#install-a-local-connector-in-the-desktop-app)
+   in Claude Desktop, and select **Install**.
+3. Ask Claude to "open my Claude config explorer".
+
+- **Same file everywhere:** one file covers every supported system and processor
+  type. It contains no compiled, system-specific parts.
+- **Nothing built in:** no username, path, project name or computer name is in the
+  code or the file. Everything is found when the explorer opens.
+- **Adding project folders is optional.** The user can pick extra folders during
+  installation and change them later in the extension's settings.
+- **Which computer is this:** the panel shows the computer's name, its operating
+  system and the explorer version at the top.
+- **A computer with little or nothing set up still works.** A missing `~/.claude`
+  or command line shows as "not created yet" or "not installed", not as an error.
+- **Preferences and backups stay on the computer they belong to.**
+- **Linux:** Claude Desktop for
+  [Ubuntu and Debian](https://code.claude.com/docs/en/desktop-linux) is in beta,
+  and its page does not mention extensions. Linux is listed as supported only
+  after the same file passes a real install there.
 
 ### Finding the folders
 
@@ -90,8 +126,8 @@ a desktop extension (`.mcpb` file).
 - **Related files outside it:** `~/.claude.json`, the
   [managed settings](https://code.claude.com/docs/en/managed-settings) folder,
   and `claude_desktop_config.json`.
-- **Projects:** combine the project paths in `~/.claude.json`, folders the user
-  picks during installation, and the working folders reported by
+- **Projects:** combine the project paths in `~/.claude.json`, any folders the
+  user added, and the working folders reported by
   `claude agents --json`. No single source is complete.
 - **Session folders:** names under `~/.claude/projects/` are
   [converted paths](https://code.claude.com/docs/en/sessions#where-transcripts-are-stored)
@@ -174,7 +210,8 @@ of the conversation. The panel loads the details itself.
 
 ## Differences Found So Far
 
-The user's own computer has **not** been checked. This session had no access to it.
+None of the user's own computers have been checked. This session had no access to
+them. Once installed, the explorer runs these checks on each computer itself.
 
 ### The supplied docs configuration
 
@@ -207,11 +244,12 @@ claude mcp add --transport http --scope user claude-code-docs https://code.claud
 | Item | Difference | Response |
 | --- | --- | --- |
 | Local servers in chat | [One page](https://claude.com/docs/connectors/building/what-to-build) says a plugin's local server does not run in chat. [Another](https://claude.com/docs/connectors/building/mcp-apps/getting-started#try-an-example-mcp-app-in-claude-desktop) shows a local server rendering a panel in a Desktop conversation. | Ship a `.mcpb`, not a plugin. Prove it renders before building features. |
+| Linux | [Extension docs](https://claude.com/docs/connectors/building/mcpb#platform-support) list macOS and Windows only. Claude Desktop also has a [Linux beta](https://code.claude.com/docs/en/desktop-linux). | Test the same file on Linux before claiming support. |
 | MCP Apps SDK | Docs were verified with 1.7.5. The newest release is 2.2.0 and needs different packages. | Use the documented 1.x line. |
 
 ### The cloud test machine
 
-Checked as sample data only. It is not the user's computer.
+Checked as sample data only. It is not one of the user's computers.
 
 - 9 of 19 items in its `~/.claude` are not named in the directory reference. This
   is why unknown files must be shown.
@@ -297,9 +335,12 @@ handling.
 | Unit | Settings resolution, path matching, every flag, secret hiding. Each documented rule has a passing and a failing case. |
 | Server | Discovery, live changes, save, conflict, undo and refused saves, on temporary folders. |
 | Panel | Browse, open, edit, review, save and undo with a simulated Claude host. |
-| Manual | Install in the real Claude Desktop app and open the panel. Automated tests cannot prove this step. |
+| Portability | The unit, server and panel tests run on macOS, Windows and Linux for every change. A scan fails the build if the package contains a personal path or a system-specific binary. |
+| Manual | Before each release, install the downloaded file in the real Claude Desktop app on a Mac and a Windows computer that have never had the source code. Automated tests cannot prove this step. |
 
 - Tests never touch the real `~/.claude`.
+- Sample folders cover spaces and accents in names, Windows and Mac style paths, a
+  moved global folder, and a computer with no Claude files.
 - Every row in the access table has a test, including one that proves
   `.credentials.json` is never opened.
 - A link check confirms every docs link in the catalog still works.
@@ -308,6 +349,9 @@ handling.
 
 **Always**
 
+- Find every location when the explorer runs. Build paths with the system's own
+  rules.
+- Release one file for all computers.
 - Show the full real path before any edit.
 - Review, back up, then save.
 - Hide secrets on the server.
@@ -325,6 +369,7 @@ handling.
 
 **Never**
 
+- Put anything specific to one computer or person in the code or the package.
 - Send file contents, paths or usage data over the network.
 - Read `.credentials.json` or show transcript contents.
 - Delete files, or change a file without a reviewed save.
@@ -332,8 +377,10 @@ handling.
 
 ## Success Criteria
 
-1. Double-clicking the `.mcpb` file and asking Claude to open the explorer shows
-   the panel in Claude Desktop, with no terminal use.
+1. The same downloaded file, confirmed by checksum, installs on a Mac and on a
+   Windows computer that have never had the source code. On each, asking Claude to
+   open the explorer shows the panel, with no terminal use and no settings to fill
+   in.
 2. The tree shows the real global folder and every known project. A file created
    in either appears within 5 seconds. A deleted file disappears within 5 seconds.
 3. Every item shows an explanation and a working docs link, or "Not described in
@@ -346,30 +393,40 @@ handling.
    save, invalid JSON, or a file changed elsewhere is refused with a clear reason.
 7. No secret from the sample files appears in any tool result.
 8. The explorer itself makes no network requests.
-9. The user can find their global folder, name where a setting comes from, and
-   edit one file without help.
+9. Two computers with different usernames, folder locations and projects each show
+   only their own files. Installing on a third needs no change to the code.
+10. On a computer with no `~/.claude` folder or no Claude Code command line, the
+    panel opens and explains what is missing.
+11. Installing a newer version over an older one keeps the added project folders
+    and backups on that computer.
+12. The user can find their global folder, name where a setting comes from, and
+    edit one file without help.
 
 ## Risks And Recovery
 
 | Risk | Response |
 | --- | --- |
-| The panel does not render from a local extension in this user's Claude Desktop | Build a minimal panel first and test it on the real computer. If it fails, stop and ask before using the web browser fallback. |
+| The panel does not render from a local extension in the user's Claude Desktop | Build a minimal panel first and test the same file on a real Mac and a real Windows computer. If it fails, stop and ask before using the web browser fallback. |
+| Computers run different Claude Desktop versions | State the oldest version tested in the manifest, so an older app says it needs an update instead of failing silently. |
 | A bad edit breaks Claude Code | JSON check, backup and Undo. Backups are ordinary files that can be restored by hand. |
 | The docs or file layout change | Unknown files still appear, the catalog shows its checked date, and the link check fails visibly. |
 | Many projects or sessions slow it down | Load only open folders. Never scan transcript contents. |
 
 ## Open Questions
 
-1. **Where should the code live?** Recommended: a new private repository. This
-   repository is public and holds an unrelated tool.
-2. **Mac or Windows?** Both are planned, but the first real test needs to match the
-   user's computer.
-3. **Include "Confirmed loaded"?** Recommended: yes, switched off until the user
+1. **Should the download page be public or private?** Either way, the code moves to
+   its own new repository, because this one holds an unrelated tool. Public: one
+   link works on any computer without signing in. Private: each computer must sign
+   in to GitHub to download. Recommended: public, because the file contains nothing
+   personal and the goal is to install it anywhere.
+2. **Include "Confirmed loaded"?** Recommended: yes, switched off until the user
    turns it on, because it adds one entry to global settings.
 
 ## Progress
 
 - [x] Specify: draft written
+- [x] Specify: revised on 2026-12-28 to work on any number of computers, after the
+      first draft wrongly assumed one
 - [ ] Specify: reviewed and approved
 - [ ] Plan
 - [ ] Tasks
