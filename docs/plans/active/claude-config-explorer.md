@@ -4,8 +4,9 @@ Date: 2026-12-28
 
 ## Status
 
-Draft, waiting for review. This is the Specify phase only. No code is written
-until the spec is approved and the [open question](#open-question) is answered.
+Active. The spec was approved on 2026-12-29. The [build plan](#build-plan) is ready
+for review, and its first phase, a clickable demo, is waiting for the user's verdict.
+The real widget is not started until the demo is approved.
 
 ## Summary
 
@@ -50,24 +51,27 @@ The request has no item e).
 
 - It is a standalone widget, not a panel inside Claude or the Claude desktop app.
 - It installs on any number of computers and is not tied to one.
+- It is a small window that can be resized, kept on top of other windows, and opened
+  from an icon in the menu bar (Mac) or system tray (Windows).
+- Each computer shows its own files. Viewing one computer from another, or copying
+  settings between computers, is not part of this version.
+- The first version edits files but never deletes them.
+- The code lives in a new private repository. Nothing becomes public without approval.
+- Test versions are unsigned. Signing is decided before the first release.
+- A demo of the interface comes first, and must be approved before the real build.
 
-## Assumptions To Confirm
+## Remaining Assumptions
 
-The user has not stated these. Correct any that are wrong.
+The user has not commented on these. Correct any that are wrong.
 
-1. "Widget" means a small window that can be resized, kept on top of other windows,
-   and opened from an icon in the menu bar (Mac) or system tray (Windows).
-2. Each computer shows its own files. Viewing one computer from another, or copying
-   settings between computers, is not part of this version.
-3. It covers Claude Code files, plus the MCP settings file of the Claude desktop app
+1. It covers Claude Code files, plus the MCP settings file of the Claude desktop app
    if that app is installed. Skills, plugins and connectors that the desktop app
    syncs from the claude.ai account
    [do not come from `~/.claude`](https://code.claude.com/docs/en/desktop), so the
    widget says so instead of showing them as missing.
-4. Claude Duet has no local configuration folder that the docs describe, so the
+2. Claude Duet has no local configuration folder that the docs describe, so the
    widget does not cover it.
-5. The first version never deletes files.
-6. On Windows, a Linux environment (WSL) has its own separate `~/.claude`. The first
+3. On Windows, a Linux environment (WSL) has its own separate `~/.claude`. The first
    version does not read it and says so when WSL is present.
 
 ## Build Decision
@@ -230,6 +234,8 @@ never fixes anything on its own.
    was opened.
 4. It keeps a backup, writes the file, and offers **Undo**.
 
+An editable file that does not exist yet can be created through the same steps.
+
 | Files | Access |
 | --- | --- |
 | `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, settings files, rules, skills, commands, agents, output styles, workflows, keybindings, themes, memory, `.mcp.json`, `.worktreeinclude` | View and edit |
@@ -239,7 +245,8 @@ never fixes anything on its own.
 
 Values that look like secrets (tokens, keys, `env` values, MCP headers) are hidden
 until the user selects **Reveal** for that one value. A file with hidden values can be
-edited without revealing or changing them.
+edited without revealing or changing them. Revealed values are hidden again when the
+user leaves the file.
 
 ## Differences Found So Far
 
@@ -430,22 +437,81 @@ handling.
 | Many projects or sessions slow it down | Watch only open folders and settings locations. Never read transcript contents. |
 | A security fix is needed in Electron | Update Electron and release a new version. The widget loads no web pages, which limits exposure. |
 
+## Build Plan
+
+Each phase ends with something the user can see or try. The next phase starts only
+after the user says yes.
+
+| Phase | What the user gets | Done when |
+| --- | --- | --- |
+| 1. Interface demo | A clickable demo with sample files, on a page that opens in any browser. | The user confirms they like it and it has what they need. |
+| 2. Installable shell | The real widget, installed on the user's computers. It finds and lists the real global folder. It cannot change anything. | It installs and opens on a Mac and a Windows computer, with Claude closed. |
+| 3. Live explorer | Every project, explanations, docs links, search, and automatic updates. Still cannot change anything. | Success criteria 3 to 6 and 11 pass on real files. |
+| 4. Settings and flags | Which file each setting comes from, and what does not match the docs. | Success criteria 7, 8 and 10 pass. |
+| 5. Safe editing | Edit, create, review, save, backup and undo. | Success criterion 9 passes, including refused saves. |
+| 6. Finishing | Confirmed loaded, start at login, accessibility, and moving to a newer version. | Criteria 2, 4 and 12 pass, and the user completes criterion 13. |
+| 7. Release | The download page. | The user decides on signing and on making the page public. Criterion 1 passes from that page. |
+
+**Why this order**
+
+- The demo is first because changing a picture is quick and changing a finished app is
+  not.
+- Installing is second because it is the largest technical risk. If a computer refuses
+  the app, that is known before the main work starts.
+- Editing comes after viewing is trusted, because it is the only part that can cause
+  harm.
+
+**What can run side by side:** in phases 3 and 4, the descriptions and docs links, the
+settings rules, and the flags do not depend on each other.
+
+### Phase 1: Interface demo
+
+The demo shows every screen with invented files. It cannot see the user's computer.
+Its layout and wording become the starting point for the real window.
+
+It lets the user:
+
+- [x] find the global folder and see all projects
+- [x] read what a file does and open its docs page
+- [x] see conversations and worktrees
+- [x] see which file each setting comes from
+- [x] see what does not match the docs
+- [x] edit a file, review the change, save it and undo it
+- [x] watch a new project appear by itself
+- [x] switch between a Mac, a Windows computer and a new computer with nothing set up
+- [x] mark each item Good or Change and copy the feedback
+- [ ] **User's verdict:** approved, or a list of changes
+
+If changes are needed, the demo is revised and shown again before phase 2.
+
+### Phase 2: Installable shell
+
+- [ ] Create the private repository and its automatic checks on Mac, Windows and Linux.
+  - Acceptance: all three run the tests on every change.
+- [ ] Build the window, menu bar or tray icon, keep on top, and light and dark modes.
+  - Acceptance: matches the approved demo.
+- [ ] Find the global folder and list its real contents, view only.
+  - Acceptance: correct on Mac, Windows, a moved folder, and a computer with none.
+- [ ] Produce unsigned test installers.
+  - Acceptance: the user installs one on a Mac and one on a Windows computer.
+
+Tasks for phases 3 to 7 are written when the phase before them is approved, so that
+they reflect what was learned.
+
 ## Defaults Chosen
 
-These apply unless the user says otherwise.
+This applies unless the user says otherwise.
 
-- The code lives in its own new repository. It starts private and is made public only
-  with approval, so that the download page works without signing in.
 - "Confirmed loaded" is included and switched off.
 
 ## Open Question
 
-**Should the finished version be signed?** Signing removes the Mac block and helps on
+**Should the finished version be signed?** This is decided in phase 7. Signing removes the Mac block and helps on
 Windows. It needs a paid
 [Apple Developer membership](https://developer.apple.com/programs/) for Mac and a
 separate paid certificate for Windows. Without it, each installation needs the extra
 steps above, and Windows computers with Smart App Control on may refuse it. This does
-not block building or testing. It must be decided before the first release.
+not block building or testing.
 
 ## Progress
 
@@ -453,7 +519,8 @@ not block building or testing. It must be decided before the first release.
 - [x] Specify: revised for any number of computers
 - [x] Specify: redesigned as a standalone widget, replacing a panel inside Claude that
       the user had not asked for
-- [ ] Specify: reviewed and approved
-- [ ] Plan
-- [ ] Tasks
-- [ ] Implement
+- [x] Specify: approved on 2026-12-29
+- [x] Plan: phased plan written, with the interface demo first
+- [x] Phase 1: demo built and checked in a browser
+- [ ] Phase 1: demo approved by the user
+- [ ] Phases 2 to 7
