@@ -149,6 +149,27 @@ developer.
 Test versions are unsigned. Whether the finished version is signed is the
 [open question](#open-question).
 
+### The folder tree
+
+The tree mirrors the disk. It is the main view, and its layout follows the
+[docs explorer](https://code.claude.com/docs/en/claude-directory).
+
+- Every item appears once, inside its real parent folder, at its real depth, under its
+  real name. The widget never regroups, renames or flattens files.
+- **Global** starts at the home folder. It holds `.claude/` with everything inside it,
+  and `.claude.json` beside it.
+- **Projects** lists each project folder. Each holds its own `.claude/`, and beside it
+  the project's other Claude files, such as `CLAUDE.md` and `.mcp.json`. Other project
+  files are not shown.
+- Conversations and memory appear where they are stored, in
+  `~/.claude/projects/<project>/`. The project's page links to them.
+- Folders open and close at every level, with **Expand all** and **Collapse all**.
+- Only what exists is shown. **Show not created yet** adds the documented files and
+  folders that are missing, in gray.
+- The plain-English name and explanation appear beside the tree when an item is
+  selected. They never replace the real name.
+- Search keeps the parent folders of every match visible.
+
 ### Finding the folders
 
 - **Global folder:** use the `configDirectory` value from
@@ -411,8 +432,10 @@ handling.
    their own files. Installing on a third needs no change to the code.
 4. On a computer with no `~/.claude` folder or no Claude Code command line, the widget
    opens and explains what is missing.
-5. The tree shows the real global folder and every known project. Created, changed and
-   deleted files are reflected within 2 seconds.
+5. The tree shows the real global folder and every known project. An automatic check
+   confirms that the folders above each item match its path on disk, with nothing
+   missing, repeated or moved. Created, changed and deleted files are reflected within
+   2 seconds.
 6. Every item shows an explanation and a working docs link, or "Not described in the
    docs".
 7. For a setting present in three files, the widget shows the winning value, its file,
@@ -471,7 +494,7 @@ Its layout and wording become the starting point for the real window.
 
 It lets the user:
 
-- [x] find the global folder and see all projects
+- [x] browse `~/.claude` and each project's `.claude/` as real nested folders
 - [x] read what a file does and open its docs page
 - [x] see conversations and worktrees
 - [x] see which file each setting comes from
@@ -481,6 +504,11 @@ It lets the user:
 - [x] switch between a Mac, a Windows computer and a new computer with nothing set up
 - [x] mark each item Good or Change and copy the feedback
 - [ ] **User's verdict:** approved, or a list of changes
+
+| Version | Result |
+| --- | --- |
+| Demo 1 | Rejected. It grouped files under invented headings instead of showing the real nested folders. |
+| Demo 2 | Tree rebuilt from real paths. Waiting for the user. |
 
 If changes are needed, the demo is revised and shown again before phase 2.
 
@@ -521,6 +549,7 @@ not block building or testing.
       the user had not asked for
 - [x] Specify: approved on 2026-12-29
 - [x] Plan: phased plan written, with the interface demo first
-- [x] Phase 1: demo built and checked in a browser
+- [x] Phase 1: demo 1 built, and rejected for not showing the real folder nesting
+- [x] Phase 1: demo 2 built and checked in a browser
 - [ ] Phase 1: demo approved by the user
 - [ ] Phases 2 to 7
